@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "package": "dev.qewzdl.throughchunks.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "EntityMixin",
+    "PlayerMixin",
+    "PlacementMixin",
+    "BoatMixin",
+    "BucketMixin",
+    "ServerLevelMixin",
+    "PearlMixin",
+    "RespawnMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

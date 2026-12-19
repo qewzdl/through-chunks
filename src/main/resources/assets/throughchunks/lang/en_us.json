@@ -1,0 +1,17 @@
+{
+  "key.category.throughchunks.controls": "Through Chunks",
+  "key.throughchunks.random": "Random Chunk",
+  "throughchunks.chunk": "Chunk %s, %s",
+  "throughchunks.hint": "[%s] Random Chunk",
+  "throughchunks.cooldown": "Random chunk in %s s",
+  "throughchunks.search": "Finding a safe chunk…",
+  "throughchunks.failed": "No safe landing found. Try another chunk.",
+  "throughchunks.success": "Team moved to chunk %s, %s",
+  "throughchunks.pearl": "%s moved the team with an ender pearl",
+  "throughchunks.unavailable": "Teleport unavailable right now",
+  "throughchunks.disabled": "Random travel disabled",
+  "throughchunks.pending": "Waiting for a safe starting chunk",
+  "throughchunks.reload": "Through Chunks configuration reloaded",
+  "throughchunks.idle": "Idle",
+  "throughchunks.info": "%s • Chunk %s, %s • Players %s • Cooldown %s s • %s"
+}

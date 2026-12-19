@@ -1,0 +1,84 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Through Chunks — build",
+      "type": "process",
+      "command": "./gradlew",
+      "windows": {
+        "command": "${workspaceFolder}\\gradlew.bat"
+      },
+      "args": [
+        "build"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Through Chunks — test",
+      "type": "process",
+      "command": "./gradlew",
+      "windows": {
+        "command": "${workspaceFolder}\\gradlew.bat"
+      },
+      "args": [
+        "test"
+      ],
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Through Chunks — vscode",
+      "type": "process",
+      "command": "./gradlew",
+      "windows": {
+        "command": "${workspaceFolder}\\gradlew.bat"
+      },
+      "args": [
+        "vscode"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Through Chunks — runClient",
+      "type": "process",
+      "command": "./gradlew",
+      "windows": {
+        "command": "${workspaceFolder}\\gradlew.bat"
+      },
+      "args": [
+        "runClient"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Through Chunks — runServer",
+      "type": "process",
+      "command": "./gradlew",
+      "windows": {
+        "command": "${workspaceFolder}\\gradlew.bat"
+      },
+      "args": [
+        "runServer"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Through Chunks — runClientGameTest",
+      "type": "process",
+      "command": "./gradlew",
+      "windows": {
+        "command": "${workspaceFolder}\\gradlew.bat"
+      },
+      "args": [
+        "-PclientTests",
+        "runClientGameTest"
+      ],
+      "group": "test",
+      "problemMatcher": []
+    }
+  ]
+}

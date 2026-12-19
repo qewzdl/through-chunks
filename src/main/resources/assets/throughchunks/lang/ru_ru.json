@@ -1,0 +1,17 @@
+{
+  "key.category.throughchunks.controls": "Through Chunks",
+  "key.throughchunks.random": "Случайный чанк",
+  "throughchunks.chunk": "Чанк %s, %s",
+  "throughchunks.hint": "[%s] Случайный чанк",
+  "throughchunks.cooldown": "Случайный чанк через %s с",
+  "throughchunks.search": "Ищем безопасный чанк…",
+  "throughchunks.failed": "Нет безопасного места. Попробуйте другой чанк.",
+  "throughchunks.success": "Команда в чанке %s, %s",
+  "throughchunks.pearl": "%s перемещает команду жемчугом Края",
+  "throughchunks.unavailable": "Сейчас переход недоступен",
+  "throughchunks.disabled": "Случайный переход отключён",
+  "throughchunks.pending": "Поиск стартового чанка",
+  "throughchunks.reload": "Настройки Through Chunks перечитаны",
+  "throughchunks.idle": "Ожидание",
+  "throughchunks.info": "%s • Чанк %s, %s • Игроков %s • Ожидание %s с • %s"
+}

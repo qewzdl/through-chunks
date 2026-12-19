@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "throughchunks",
+  "version": "${version}",
+  "name": "Through Chunks",
+  "description": "One chunk at a time. A shared survival challenge.",
+  "authors": ["qewzdl"],
+  "contact": {"sources": "https://github.com/qewzdl/through-chunks"},
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.qewzdl.throughchunks.ThroughChunks"],
+    "client": ["dev.qewzdl.throughchunks.ThroughChunksClient"]
+  },
+  "mixins": ["throughchunks.mixins.json"],
+  "depends": {
+    "minecraft": "26.4.1",
+    "fabricloader": ">=0.20.1",
+    "fabric-api": ">=0.170.0+26.4.1",
+    "java": ">=25"
+  }
+}
