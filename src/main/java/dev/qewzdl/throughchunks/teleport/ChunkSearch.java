@@ -1,9 +1,15 @@
 package dev.qewzdl.throughchunks.teleport;
 
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
 import dev.qewzdl.throughchunks.chunk.ChunkBounds;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 
@@ -12,54 +18,115 @@ public final class ChunkSearch implements AutoCloseable {
             TicketType.FLAG_LOADING | TicketType.FLAG_KEEP_DIMENSION_ACTIVE);
     private static final int LOAD_TIMEOUT = 600;
 
-    public enum Cause { START, RANDOM, SET }
     public final ServerLevel level;
-    public final Cause cause;
+    public final TeleportCause cause;
+    public final long revision;
     private final Supplier<ChunkBounds> selector;
+    private final List<ChunkPos> tickets = new ArrayList<>();
+    private final List<Vec3> spots = new ArrayList<>();
     private int attempts;
+    private int column;
     private int age;
-    private ChunkPos ticket;
+    private ChunkBounds chunk;
     private CompletableFuture<?> loading;
+    private Supplier<ChunkBounds> neighbors;
+    private final int neighborCount;
+    private int remainingNeighbors;
+    private boolean prepared;
 
-    public ChunkSearch(ServerLevel level, Cause cause, Supplier<ChunkBounds> selector, int attempts) {
+    public ChunkSearch(ServerLevel level, TeleportCause cause, long revision, Supplier<ChunkBounds> selector,
+                       int attempts, int radius) {
         this.level = level;
         this.cause = cause;
+        this.revision = revision;
         this.selector = selector;
         this.attempts = attempts;
+        neighborCount = (radius * 2 + 1) * (radius * 2 + 1) - 1;
     }
 
-    public boolean exhausted() { return ticket == null && attempts == 0; }
+    public boolean exhausted() { return chunk == null && attempts == 0; }
+    public int ticketCount() { return tickets.size(); }
+    public boolean prepared() { return prepared; }
+    public ChunkBounds chunk() { return chunk; }
 
-    // Keep the ticket until the server thread has validated and used the result.
-    public ChunkBounds poll() {
-        if (ticket == null) {
-            attempts--;
-            var candidate = selector.get();
-            var pos = new ChunkPos(candidate.x(), candidate.z());
-            if (!candidate.valid() || !level.getWorldBorder().isWithinBounds(pos)) return null;
-            ticket = pos;
-            loading = level.getChunkSource().addTicketAndLoadWithRadius(SEARCH, ticket, 0);
-            age = 0;
-        }
-        if (!loading.isDone()) {
-            if (++age > LOAD_TIMEOUT) close();
-            return null;
-        }
-        loading.join();
-        if (level.getChunkSource().getChunkNow(ticket.x(), ticket.z()) == null) {
+    private boolean load(ChunkBounds chunk) {
+        var pos = new ChunkPos(chunk.x(), chunk.z());
+        if (!chunk.valid() || !level.getWorldBorder().isWithinBounds(pos)) return false;
+        tickets.add(pos);
+        loading = level.getChunkSource().addTicketAndLoadWithRadius(SEARCH, pos, 0);
+        age = 0;
+        return true;
+    }
+
+    // All world access stays on the server thread. Only one FULL request may be outstanding.
+    public boolean poll(int players, boolean background, boolean throttled) {
+        if (chunk != null && !level.getWorldBorder().isWithinBounds(tickets.getFirst())) {
             close();
-            return null;
+            return false;
         }
-        return new ChunkBounds(ticket.x(), ticket.z());
+        if (!background && prepared) return true;
+        if (loading != null) {
+            if (!loading.isDone()) {
+                if (++age > LOAD_TIMEOUT) close();
+                return false;
+            }
+            var pos = tickets.getLast();
+            if (loading.isCompletedExceptionally() || level.getChunkSource().getChunkNow(pos.x(), pos.z()) == null) {
+                close();
+                return false;
+            }
+            loading = null;
+        }
+        if (throttled || exhausted()) return false;
+        if (chunk == null) {
+            attempts--;
+            var next = selector.get();
+            if (load(next)) chunk = next;
+            return false;
+        }
+        if (!prepared) {
+            SafePositionFinder.batch(level, chunk, players, spots, column);
+            column += 16;
+            if (spots.size() < players && column < 256) return false;
+            if (!canLand(players)) {
+                close();
+                return false;
+            }
+            prepared = true;
+            neighbors = nearest(chunk);
+            remainingNeighbors = neighborCount;
+        }
+        if (background && remainingNeighbors > 0) {
+            remainingNeighbors--;
+            load(neighbors.get());
+            return false;
+        }
+        return true;
+    }
+
+    public boolean canLand(int players) {
+        if (spots.isEmpty() || !level.getWorldBorder().isWithinBounds(tickets.getFirst())) return false;
+        int limit = level.getGameRules().get(GameRules.MAX_ENTITY_CRAMMING);
+        if (limit > 0 && (long) spots.size() * limit < players) return false;
+        for (var point : spots) {
+            if (!SafePositionFinder.safe(level, chunk, BlockPos.containing(point))) return false;
+        }
+        return true;
+    }
+
+    public boolean land(List<ServerPlayer> team) {
+        return canLand(team.size()) && GroupTransfer.apply(level, chunk, team, spots);
     }
 
     @Override
     public void close() {
-        if (ticket != null) {
-            level.getChunkSource().removeTicketWithRadius(SEARCH, ticket, 0);
-            ticket = null;
-            loading = null;
-        }
+        for (var pos : tickets) level.getChunkSource().removeTicketWithRadius(SEARCH, pos, 0);
+        tickets.clear();
+        spots.clear();
+        chunk = null;
+        loading = null;
+        prepared = false;
+        column = 0;
     }
 
     public static Supplier<ChunkBounds> nearest(ChunkBounds center) {

@@ -10,6 +10,7 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.server.MinecraftServer;
 import dev.qewzdl.throughchunks.chunk.ChunkBounds;
+import dev.qewzdl.throughchunks.teleport.TeleportCause;
 import java.util.Optional;
 
 public final class WorldState extends SavedData {
@@ -21,16 +22,32 @@ public final class WorldState extends SavedData {
             Codec.intRange(-ChunkBounds.LIMIT, ChunkBounds.LIMIT - 1).fieldOf("z").forGetter(a -> a.bounds.z())
     ).apply(i, (dimension, x, z) -> new Active(dimension, new ChunkBounds(x, z))));
 
+    private static final Codec<Long> COUNT = Codec.LONG.validate(value -> value >= 0
+            ? com.mojang.serialization.DataResult.success(value)
+            : com.mojang.serialization.DataResult.error(() -> "Negative statistic"));
     public static final Codec<WorldState> CODEC = RecordCodecBuilder.create(i -> i.group(
-            Codec.intRange(1, 1).fieldOf("version").forGetter(s -> 1),
+            Codec.intRange(1, 2).fieldOf("version").forGetter(s -> 2),
             ACTIVE.optionalFieldOf("active").forGetter(s -> Optional.ofNullable(s.active)),
-            Codec.LONG.optionalFieldOf("readyAt", 0L).forGetter(s -> s.readyAt)
-    ).apply(i, (version, active, readyAt) -> new WorldState(active.orElse(null), readyAt)));
+            Codec.LONG.optionalFieldOf("readyAt", 0L).forGetter(s -> s.readyAt),
+            COUNT.optionalFieldOf("playedNanos", 0L).forGetter(s -> s.timer.nanos()),
+            COUNT.optionalFieldOf("randomTeleports", 0L).forGetter(s -> s.random),
+            COUNT.optionalFieldOf("totalTeleports", 0L).forGetter(s -> s.total)
+    ).apply(i, (version, active, readyAt, nanos, random, total) -> {
+        var state = new WorldState(active.orElse(null), readyAt);
+        state.timer = new GameTimer(nanos);
+        state.random = random;
+        state.total = total;
+        if (version == 1) state.setDirty();
+        return state;
+    }));
 
     private static final SavedDataType<WorldState> TYPE = new SavedDataType<>(
             Identifier.fromNamespaceAndPath("throughchunks", "team"), () -> new WorldState(null, 0),
             CODEC, DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
 
+    GameTimer timer = new GameTimer(0);
+    long random;
+    long total;
     private Active active;
     private long readyAt;
     private GameSession session;
@@ -53,7 +70,16 @@ public final class WorldState extends SavedData {
     public Active active() { return active; }
     long readyAt() { return readyAt; }
 
-    void update(Active next, long deadline) {
+    void commit(Active next, long deadline, TeleportCause cause) {
+        if (next.equals(active)) return;
+        if (active != null && cause != TeleportCause.INITIAL_SPAWN) {
+            total++;
+            if (cause == TeleportCause.RANDOM) random++;
+        }
+        update(next, deadline);
+    }
+
+    private void update(Active next, long deadline) {
         active = next;
         readyAt = deadline;
         setDirty();

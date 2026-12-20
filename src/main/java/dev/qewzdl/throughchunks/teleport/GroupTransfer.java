@@ -5,7 +5,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.core.BlockPos;
 import dev.qewzdl.throughchunks.chunk.ChunkBounds;
 import org.slf4j.LoggerFactory;
 import net.minecraft.world.level.portal.TeleportTransition;
@@ -27,18 +26,18 @@ public final class GroupTransfer {
         return result;
     }
 
-    public static boolean apply(ServerLevel level, List<ServerPlayer> team, List<Vec3> spots) {
-        return apply(level, team, spots, null);
+    public static boolean apply(ServerLevel level, ChunkBounds chunk, List<ServerPlayer> team, List<Vec3> spots) {
+        return apply(level, chunk, team, spots, null);
     }
 
-    public static boolean apply(ServerLevel level, List<ServerPlayer> team, List<Vec3> spots, TeleportTransition portal) {
+    public static boolean apply(ServerLevel level, ChunkBounds chunk, List<ServerPlayer> team, List<Vec3> spots, TeleportTransition portal) {
         var assignments = plan(team, spots, level.getGameRules().get(GameRules.MAX_ENTITY_CRAMMING));
         if (assignments.isEmpty()) return false;
         for (var entry : assignments.entrySet()) {
             var player = entry.getKey();
             var point = entry.getValue();
             var box = player.getDimensions(Pose.STANDING).makeBoundingBox(point);
-            if (!ChunkBounds.at(BlockPos.containing(point)).contains(box)
+            if (!chunk.contains(box) || !player.isAlive() || !player.connection.isAcceptingMessages()
                     || !level.getWorldBorder().isWithinBounds(box)
                     || box.maxY > level.getMaxY() + 1 || !level.noCollision(player, box, true)) return false;
         }

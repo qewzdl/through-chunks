@@ -10,29 +10,36 @@ import net.minecraft.world.phys.Vec3;
 import dev.qewzdl.throughchunks.chunk.ChunkBounds;
 import dev.qewzdl.throughchunks.config.ClientConfig;
 import java.util.function.Supplier;
+import java.util.function.DoubleSupplier;
 
 public final class ChunkBorderRenderer {
-    private static final RenderStateDataKey<ChunkBounds> BOUNDS = RenderStateDataKey.create(() -> "throughchunks:bounds");
+    private record Frame(ChunkBounds chunk, ClientConfig config, double opacity) {}
+    private static final RenderStateDataKey<Frame> BOUNDS = RenderStateDataKey.create(() -> "throughchunks:bounds");
     private static final int RANGE = 48;
     private static final float INSET = 0.002f;
     private static final float LINE = 0.018f;
 
     private ChunkBorderRenderer() {}
 
-    public static void register(ClientConfig config, Supplier<ChunkBounds> bounds) {
-        int rgb = Integer.parseInt(config.borderColor().substring(1), 16);
-        LevelExtractionEvents.END_EXTRACTION.register(ctx -> ctx.levelState().setData(BOUNDS, bounds.get()));
+    public static void register(Supplier<ClientConfig> settings, Supplier<ChunkBounds> bounds, DoubleSupplier fade) {
+        LevelExtractionEvents.END_EXTRACTION.register(ctx -> {
+            var config = settings.get();
+            var chunk = config.showChunkBorder() ? bounds.get() : null;
+            ctx.levelState().setData(BOUNDS, chunk == null ? null : new Frame(chunk, config, config.borderOpacity() * fade.getAsDouble()));
+        });
         LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
             var state = ctx.levelState();
-            var chunk = state.getData(BOUNDS);
-            if (chunk == null || config.borderOpacity() == 0) return;
+            var frame = state.getData(BOUNDS);
+            if (frame == null || frame.opacity <= 0) return;
+            var config = frame.config;
+            int rgb = Integer.parseInt(config.borderColor().substring(1), 16);
             Vec3 camera = state.cameraRenderState.pos;
             double phase = config.animateBorder() ? (state.gameTime % 200 + state.worldPartialTicks) * Math.PI / 100 : 0;
             ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(), RenderTypes.debugQuads(), (pose, vertices) -> {
-                float x = (float) (chunk.minX() - camera.x);
-                float z = (float) (chunk.minZ() - camera.z);
                 float base = (float) (Math.floor(camera.y) - camera.y);
-                var grid = new Grid(pose, vertices, rgb, config.borderOpacity(), phase, base);
+                var grid = new Grid(pose, vertices, rgb, frame.opacity, phase, base);
+                float x = (float) (frame.chunk.minX() - camera.x);
+                float z = (float) (frame.chunk.minZ() - camera.z);
                 grid.wall(x, z + INSET, false);
                 grid.wall(x, z + ChunkBounds.SIZE - INSET, false);
                 grid.wall(z, x + INSET, true);
@@ -46,13 +53,13 @@ public final class ChunkBorderRenderer {
             double alpha = opacity * (0.4 + 0.6 * Math.exp(-Math.abs(plane) / 3));
             int tint = color(alpha * (0.19 + 0.03 * Math.cos(phase)));
             int grid = color(alpha);
-            quad(start, start + 16, base - RANGE, base + RANGE, plane, alongZ, tint);
-            for (int i = 0; i <= 16; i++) {
+            quad(start, start + ChunkBounds.SIZE, base - RANGE, base + RANGE, plane, alongZ, tint);
+            for (int i = 0; i <= ChunkBounds.SIZE; i++) {
                 quad(start + i - LINE, start + i + LINE, base - RANGE, base + RANGE, plane, alongZ, grid);
             }
             for (int i = -RANGE; i < RANGE; i++) {
                 double wave = 0.8 + 0.2 * Math.sin(i * 0.45 - phase);
-                quad(start, start + 16, base + i - LINE, base + i + LINE, plane, alongZ, color(alpha * wave));
+                quad(start, start + ChunkBounds.SIZE, base + i - LINE, base + i + LINE, plane, alongZ, color(alpha * wave));
             }
         }
 

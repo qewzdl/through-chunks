@@ -12,6 +12,7 @@
     "PearlMixin",
     "RespawnMixin"
   ],
+  "client": ["IntegratedServerMixin"],
   "injectors": {
     "defaultRequire": 1
   }

@@ -1,6 +1,8 @@
 package dev.qewzdl.throughchunks.session;
 
-import net.minecraft.core.BlockPos;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import dev.qewzdl.throughchunks.Messages;
+import dev.qewzdl.throughchunks.network.TeamStatus;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import dev.qewzdl.throughchunks.chunk.ChunkBounds;
@@ -10,17 +12,23 @@ import java.util.*;
 
 public final class PlayerLifecycle {
     private final GameSession session;
+    private final Map<UUID, Integer> handshake = new HashMap<>();
     private final Set<UUID> participating = new HashSet<>();
     private final Map<UUID, Integer> retry = new HashMap<>();
 
     PlayerLifecycle(GameSession session) { this.session = session; }
 
     public void leave(ServerPlayer player) {
+        session.removeParticipant(player.getUUID());
+        handshake.remove(player.getUUID());
         participating.remove(player.getUUID());
         retry.remove(player.getUUID());
     }
 
     public void join(ServerPlayer player) {
+        if (!ServerPlayNetworking.canSend(player, TeamStatus.TYPE)) {
+            handshake.putIfAbsent(player.getUUID(), session.server.getTickCount() + 100);
+        }
         session.sync(player);
         if (!session.available(player)) return;
         participating.add(player.getUUID());
@@ -42,6 +50,16 @@ public final class PlayerLifecycle {
 
     public void tick() {
         for (var player : session.server.getPlayerList().getPlayers()) {
+            var deadline = handshake.get(player.getUUID());
+            if (deadline != null) {
+                if (ServerPlayNetworking.canSend(player, TeamStatus.TYPE)) {
+                    handshake.remove(player.getUUID());
+                    session.sync(player);
+                } else if (session.server.getTickCount() >= deadline) {
+                    player.connection.disconnect(Messages.text("throughchunks.protocol"));
+                    continue;
+                }
+            }
             if (!session.participates(player)) {
                 if (participating.remove(player.getUUID())) session.sync(player);
                 continue;
@@ -71,7 +89,7 @@ public final class PlayerLifecycle {
         if (spots.isEmpty() && target == null) {
             spots = SafePositionFinder.find(level, bounds, new Vec3(bounds.minX() + 8, player.getY(), bounds.minZ() + 8), 1);
         }
-        if (!GroupTransfer.apply(level, List.of(player), spots)) {
+        if (!GroupTransfer.apply(level, bounds, List.of(player), spots)) {
             retry.put(player.getUUID(), session.server.getTickCount() + 40);
             GameSession.notify(player, "failed");
         } else {

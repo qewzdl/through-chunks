@@ -24,10 +24,17 @@ public final class SafePositionFinder {
 
     public static List<Vec3> find(ServerLevel level, ChunkBounds chunk, Vec3 target, int count) {
         var candidates = new ArrayList<Vec3>();
+        scan(level, chunk, target, count, candidates, 0, 256);
+        return candidates;
+    }
+
+    private static void scan(ServerLevel level, ChunkBounds chunk, Vec3 target, int count,
+                             List<Vec3> candidates, int from, int to) {
         boolean nether = level.dimension() == Level.NETHER;
         var cursor = new BlockPos.MutableBlockPos();
         double best = Double.POSITIVE_INFINITY;
-        for (int index : COLUMNS) {
+        for (int column = from; column < to; column++) {
+            int index = COLUMNS.get(column);
             int x = chunk.minX() + index % 16;
             int z = chunk.minZ() + index / 16;
             int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
@@ -36,18 +43,24 @@ public final class SafePositionFinder {
             if (!nether && target == null) bottom = top;
             double horizontal = target == null ? 0 : target.distanceToSqr(x + 0.5, target.y, z + 0.5);
             if (candidates.size() >= count && horizontal >= best) continue;
+            if (target != null && Double.isFinite(best)) {
+                double reach = Math.sqrt(best - horizontal);
+                top = Math.min(top, (int) Math.floor(target.y + reach));
+                bottom = Math.max(bottom, (int) Math.ceil(target.y - reach));
+            }
             for (int y = top; y >= bottom && y > level.getMinY(); y--) {
                 if (target != null && candidates.size() >= count && horizontal + Math.pow(y - target.y, 2) >= best) {
                     if (y <= target.y) break;
                     continue;
                 }
                 cursor.set(x, y, z);
-                if (!level.getBlockState(cursor).getCollisionShape(level, cursor).isEmpty()) continue;
+                var state = level.getBlockState(cursor);
+                if (!state.getCollisionShape(level, cursor).isEmpty() || level.getBlockState(cursor.below()).isAir()) continue;
                 if (!safe(level, chunk, cursor)) continue;
                 Vec3 point = Vec3.atBottomCenterOf(cursor);
                 candidates.add(point);
                 if (target == null) {
-                    if (candidates.size() == count) return candidates;
+                    if (candidates.size() == count) return;
                     break;
                 }
                 candidates.sort(Comparator.comparingDouble(target::distanceToSqr));
@@ -55,7 +68,11 @@ public final class SafePositionFinder {
                 if (candidates.size() == count) best = candidates.getLast().distanceToSqr(target);
             }
         }
-        return candidates;
+    }
+
+    // Bound the work per server tick even in a solid Nether chunk with no safe surface.
+    static void batch(ServerLevel level, ChunkBounds chunk, int count, List<Vec3> spots, int start) {
+        scan(level, chunk, null, count, spots, start, start + 16);
     }
 
     public static boolean safe(ServerLevel level, ChunkBounds chunk, BlockPos feet) {

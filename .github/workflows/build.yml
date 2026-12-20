@@ -20,5 +20,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: through-chunks
-          path: build/libs/through-chunks-1.0.0.jar
+          path: |
+            build/libs/through-chunks-*.jar
+            !build/libs/*-sources.jar
+            !build/libs/*-dev*.jar
+            !build/libs/*-test*.jar
+            !build/libs/*-javadoc.jar
           if-no-files-found: error

@@ -7,8 +7,12 @@ final class TransferGate {
 
     boolean busy() { return busy; }
 
+    boolean canRequest(long now, long readyAt) {
+        return !busy && now >= readyAt && now >= retryAt;
+    }
+
     boolean begin(long now, boolean random, long readyAt) {
-        if (busy || random && (now < readyAt || now < retryAt)) return false;
+        if (busy || random && !canRequest(now, readyAt)) return false;
         busy = true;
         return true;
     }
