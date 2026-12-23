@@ -34,7 +34,7 @@ For a dedicated server, download the [Fabric server launcher](https://fabricmc.n
 
 ## HUD and effects
 
-Coordinates and active time appear above a divider. The teleport counters sit below it with their values aligned on the right. The separate action area shows the current key hint, cooldown or vote. When anchored at a bottom corner, votes open above the counters.
+Chunk coordinates and active time appear above a divider. A separate Y indicator beside the panel shows your height at foot level. Toggle it independently in the H menu. The teleport counters sit below it with their values aligned on the right. The separate action area shows the current key hint, cooldown or vote. When anchored at a bottom corner, votes open above the counters.
 
 Press **H** to open Through Chunks Settings. Rebind both keys under **Through Chunks** in Controls. Choose HUD rows, voting progress, background, corner, scale (50–200%), opacity and offsets. Set border color, opacity, waves and transition effects independently. Toggle mod travel and vote sounds locally. Vanilla portal and pearl effects remain vanilla. **Preview** shows the draft, **Done** saves, **Cancel** or Esc discards and **Defaults** resets the draft. F1 hides the HUD. A vote still appears in the action bar with HUD disabled.
 

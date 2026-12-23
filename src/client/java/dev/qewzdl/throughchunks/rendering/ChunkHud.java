@@ -13,7 +13,10 @@ import static dev.qewzdl.throughchunks.rendering.HudPanel.*;
 public final class ChunkHud {
     private static final int PANEL_GAP = 4;
     private static final int STATS_WIDTH = 108;
+    private static final int HEIGHT_WIDTH = 44;
     private HudPanel stats;
+    private HudPanel altitude;
+    private int lastY;
     private HudPanel action;
     private Display last;
 
@@ -25,12 +28,20 @@ public final class ChunkHud {
     }
 
     public void update(ClientConfig config, TeamStatus status, Statistics data, VoteStatus vote,
-                       long seconds, long remaining, long cooldown, Component random) {
+                       int playerY, long seconds, long remaining, long cooldown, Component random) {
+        var font = Minecraft.getInstance().font;
+        var language = Language.getInstance();
+        if (!config.showPlayerY()) altitude = null;
+        else if (altitude == null || lastY != playerY || last.language() != language) {
+            altitude = new HudPanel(font::width, font.lineHeight);
+            altitude.row(text("playerY"), LABEL, Component.literal(Integer.toString(playerY)), ACCENT);
+            lastY = playerY;
+        }
+
         var display = new Display(config, status, data, vote, config.showTimer() ? seconds : 0,
-                Math.max(remaining, 0), Math.max(cooldown, 0), random, Language.getInstance());
+                Math.max(remaining, 0), Math.max(cooldown, 0), random, language);
         if (display.equals(last)) return;
         last = display;
-        var font = Minecraft.getInstance().font;
         stats = new HudPanel(font::width, font.lineHeight);
         action = new HudPanel(font::width, font.lineHeight);
         if (config.showCoordinates()) {
@@ -61,12 +72,18 @@ public final class ChunkHud {
     }
 
     public void draw(GuiGraphicsExtractor graphics, ClientConfig config) {
-        if (!config.showHud() || config.opacity() <= 0 || last == null || stats.empty() && action.empty()) return;
+        if (!config.showHud() || config.opacity() <= 0 || last == null) return;
         var client = Minecraft.getInstance();
         int statsWidth = stats.empty() ? 0 : Math.max(STATS_WIDTH, stats.width());
-        int width = Math.max(statsWidth, action.width());
-        int gap = stats.empty() || action.empty() ? 0 : PANEL_GAP;
-        int height = stats.height() + gap + action.height();
+        int altitudeWidth = altitude == null ? 0 : Math.max(HEIGHT_WIDTH, altitude.width());
+        int sideGap = stats.empty() || altitude == null ? 0 : PANEL_GAP;
+        int rowWidth = statsWidth + sideGap + altitudeWidth;
+        int rowHeight = Math.max(stats.height(), altitude == null ? 0 : altitude.height());
+        int actionWidth = action.empty() ? 0 : Math.max(statsWidth, action.width());
+        int width = Math.max(rowWidth, actionWidth);
+        if (width == 0) return;
+        int gap = rowHeight == 0 || action.empty() ? 0 : PANEL_GAP;
+        int height = rowHeight + gap + action.height();
         int screenWidth = graphics.guiWidth();
         int screenHeight = graphics.guiHeight();
         boolean right = config.position().endsWith("Right");
@@ -85,11 +102,16 @@ public final class ChunkHud {
         pose.pushMatrix();
         pose.translate(x, y).scale(scale);
         // Keep the statistics anchored when an action needs extra room.
-        int actionTop = bottom ? 0 : stats.height() + gap;
-        action.draw(graphics, client.font, actionTop, width, alpha, config.showBackground());
-        if (right) pose.translate(width - statsWidth, 0);
+        int actionTop = bottom ? 0 : rowHeight + gap;
         int statsTop = bottom ? action.height() + gap : 0;
-        stats.draw(graphics, client.font, statsTop, statsWidth, alpha, config.showBackground());
+        action.draw(graphics, client.font, right ? width - actionWidth : 0, actionTop,
+                actionWidth, alpha, config.showBackground());
+        stats.draw(graphics, client.font, right ? width - statsWidth : 0, statsTop,
+                statsWidth, alpha, config.showBackground());
+        if (altitude != null) {
+            int altitudeX = right ? width - rowWidth : statsWidth + sideGap;
+            altitude.draw(graphics, client.font, altitudeX, statsTop, altitudeWidth, alpha, config.showBackground());
+        }
         pose.popMatrix();
     }
 }

@@ -47,6 +47,16 @@ class ConfigTest {
         assertFalse(config.showHud());
         assertTrue(config.showVoting());
         assertTrue(config.showTimer());
+        assertTrue(config.showPlayerY());
+    }
+
+    @Test
+    void playerHeightCanBeHiddenIndependently() {
+        var config = ClientConfig.DEFAULT.with("showPlayerY", false);
+        var restored = ConfigFile.parse(ConfigFile.properties(config).toString(), ClientConfig.DEFAULT, ClientConfig.class);
+        assertFalse(restored.showPlayerY());
+        assertTrue(restored.showCoordinates());
+        assertTrue(ClientConfig.DEFAULT.with("showCoordinates", false).showPlayerY());
     }
 
     @Test

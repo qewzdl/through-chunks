@@ -1,12 +1,12 @@
 package dev.qewzdl.throughchunks.config;
 
 public record ClientConfig(boolean showChunkBorder, boolean showHud, String borderColor,
-                           double borderOpacity, boolean animateBorder, boolean showCoordinates,
+                           double borderOpacity, boolean animateBorder, boolean showCoordinates, boolean showPlayerY,
                            boolean showTimer, boolean showRandom, boolean showTotal, boolean showCooldown,
                            boolean showHints, boolean showVoting, boolean showBackground, String position,
                            double scale, double opacity, int offsetX, int offsetY, boolean transitions,
                            boolean teleportSound, boolean voteSound) {
-    public static final ClientConfig DEFAULT = new ClientConfig(true, true, "#55D9FF", 0.22, true,
+    public static final ClientConfig DEFAULT = new ClientConfig(true, true, "#55D9FF", 0.22, true, true,
             true, true, true, true, true, true, true, true, "topLeft", 1, 1, 7, 7, true, true, true);
 
     public ClientConfig {

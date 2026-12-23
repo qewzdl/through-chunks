@@ -34,6 +34,7 @@ public final class ThroughChunksSettingsScreen extends OptionsSubScreen {
         list.addHeader(label("hud"));
         toggle("showHud", draft.showHud());
         toggle("showCoordinates", draft.showCoordinates());
+        toggle("showPlayerY", draft.showPlayerY());
         toggle("showTimer", draft.showTimer());
         toggle("showRandom", draft.showRandom());
         toggle("showTotal", draft.showTotal());

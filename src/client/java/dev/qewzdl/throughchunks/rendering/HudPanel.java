@@ -61,21 +61,22 @@ final class HudPanel {
         progress = Math.clamp(fraction, 0, 1);
     }
 
-    void draw(GuiGraphicsExtractor graphics, Font font, int top, int panelWidth, int alpha, boolean background) {
+    void draw(GuiGraphicsExtractor graphics, Font font, int left, int top, int panelWidth, int alpha, boolean background) {
         if (empty()) return;
-        if (background) graphics.fill(0, top, panelWidth, top + height, (alpha * 2 / 3) << 24 | 0x0c1520);
-        int right = panelWidth - PADDING;
+        if (background) graphics.fill(left, top, left + panelWidth, top + height, (alpha * 2 / 3) << 24 | 0x0c1520);
+        int start = left + PADDING;
+        int right = left + panelWidth - PADDING;
         if (divider >= 0) {
-            graphics.fill(PADDING, top + divider, right, top + divider + 1, (alpha / 3) << 24 | LABEL);
+            graphics.fill(start, top + divider, right, top + divider + 1, (alpha / 3) << 24 | LABEL);
         }
         if (bar >= 0) {
-            int fill = (int) Math.round((right - PADDING) * progress);
-            graphics.fill(PADDING, top + bar, right, top + bar + 3, alpha << 24 | 0x405466);
-            graphics.fill(PADDING, top + bar, PADDING + fill, top + bar + 3, alpha << 24 | ACCENT);
+            int fill = (int) Math.round((right - start) * progress);
+            graphics.fill(start, top + bar, right, top + bar + 3, alpha << 24 | 0x405466);
+            graphics.fill(start, top + bar, start + fill, top + bar + 3, alpha << 24 | ACCENT);
         }
         for (int i = 0; i < rows.size(); i++) {
             var row = rows.get(i);
-            graphics.text(font, row.left, PADDING, top + row.y, alpha << 24 | row.color);
+            graphics.text(font, row.left, start, top + row.y, alpha << 24 | row.color);
             if (row.rightWidth > 0) {
                 graphics.text(font, row.right, right - row.rightWidth, top + row.y, alpha << 24 | row.rightColor);
             }

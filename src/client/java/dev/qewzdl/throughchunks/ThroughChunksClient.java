@@ -111,7 +111,7 @@ public final class ThroughChunksClient implements ClientModInitializer {
         long now = System.nanoTime();
         timer.sample(now, stats.running() && !client.isPaused());
         if (!visible(client) || !settings().showHud()) return;
-        hud.update(settings(), status, stats, vote, timer.nanos() / 1_000_000_000L,
+        hud.update(settings(), status, stats, vote, client.player.getBlockY(), timer.nanos() / 1_000_000_000L,
                 Math.ceilDiv(voteEnd - timer.nanos(), 1_000_000_000L),
                 Math.ceilDiv(deadline - now, 1_000_000_000L), random.getTranslatedKeyMessage());
     }

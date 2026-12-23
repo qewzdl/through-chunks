@@ -48,6 +48,15 @@ public final class ChallengeGameTest implements FabricClientGameTest {
             });
             context.waitTicks(5);
             context.takeScreenshot("hud-ru");
+            int groundY = server.computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getBlockY());
+            context.getInput().holdKey(InputConstants.KEY_SPACE);
+            try {
+                context.waitFor(client -> client.player.getBlockY() > groundY, 40);
+            } finally {
+                context.getInput().releaseKey(InputConstants.KEY_SPACE);
+            }
+            context.takeScreenshot("hud-jump");
+            context.waitFor(client -> client.player.onGround() && client.player.getBlockY() == groundY, 40);
             var initial = server.computeOnServer(s -> WorldState.session(s).active());
             server.runOnServer(s -> {
                 var player = s.getPlayerList().getPlayers().getFirst();
